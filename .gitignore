@@ -1,0 +1,30 @@
+# Build directories
+armgcc/flash_debug/
+armgcc/flash_release/
+armgcc/release/
+armgcc/debug/
+
+# Generated files
+*.bin
+*.hex
+*.map
+*.elf
+*.a
+*.lib
+*.o
+*.obj
+*.d
+
+# IDE specific files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS specific files
+.DS_Store
+Thumbs.db
+
+# Log files
+*.log

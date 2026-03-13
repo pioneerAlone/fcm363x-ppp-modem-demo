@@ -1,0 +1,67 @@
+﻿-- TOOLCHAIN_DIR: D:/Program Files (x86)/GNU Arm Embedded Toolchain/10 2021.10
+-- BUILD_TYPE: flash_release
+cmake : E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/CMSIS/Core/Include/CMSIS_Include_core_cm.cmake component is included.
+At line:1 char:189
++ ... emo\armgcc; cmake -S . -B flash_release -DCMAKE_BUILD_TYPE=flash_rele ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (E:/quectel/modu...nt is included.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/common_task/component_common_task.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/lists/component_lists.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/log/component_log.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/flash/mflash/component_mflash_offchip.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/osa/component_osa.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/osa/component_osa_free_rtos.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/osa/component_osa_template_config.cmake component is included.
+Use E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/osa/config/fsl_os_abstraction_config.h in component_osa_template_config.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/serial_manager/component_serial_manager.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/serial_manager/component_serial_manager_uart.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/uart/component_usart_adapter.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/device_CMSIS.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/device_startup.RW612.cmake component is included.
+Use E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/gcc/startup_RW612.S in device_startup.RW612.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/device_system.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_cache_cache64.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_clock.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_common.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/flash_config/driver_flash_config.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_flexcomm.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_flexcomm_usart.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_flexspi.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_i2s_bridge.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_inputmux_connections.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_io_mux.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_iped_rw61x.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_lpc_gpio.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_memory.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_ocotp_rw61x.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_power.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_reset.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/rtos/freertos/freertos-kernel/middleware_freertos-kernel.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/rtos/freertos/freertos-kernel/middleware_freertos-kernel_cm33_non_trustzone.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/rtos/freertos/freertos-kernel/middleware_freertos-kernel_config.cmake component is included.
+Skip E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/rtos/freertos/freertos-kernel/template/FreeRTOSConfig.h in middleware_freertos-kernel_config because user-defined file E:/quectel/module/wifi/FCM363X/f01
+x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/armgcc/../config/FreeRTOSConfig.h has been added into project.
+Use E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/rtos/freertos/freertos-kernel/template/ARM_CM33_3_priority_bits/FreeRTOSConfig_Gen.h in middleware_freertos-kernel_config.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/rtos/freertos/freertos-kernel/middleware_freertos-kernel_heap_4.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/lwip/middleware_lwip.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/lwip/middleware_lwip_sys_arch_dynamic.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/usb/middleware_usb_common_header.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/usb/middleware_usb_host_common_header.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/usb/middleware_usb_host_ehci.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/usb/middleware_usb_host_ehci_config_header.cmake component is included.
+Skip E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/usb/config/host/ehci/usb_host_config.h in middleware_usb_host_ehci_config_header because user-defined file E:/quectel/module/wifi/FCM363X/f01x
+_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/armgcc/../config/usb_host_config.h has been added into project.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/usb/middleware_usb_host_stack.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/utilities/utilities_misc_utilities.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/utilities/debug_console/utility_assert.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/utilities/utility_debug_console.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/utilities/utility_str.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/quectel/platforms/rw61x/quectel_quec_open_common.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/quectel/platforms/rw61x/quectel_quec_open_mem.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/quectel/platforms/rw61x/quectel_quec_open_os.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/quectel/platforms/rw61x/quectel_quec_open_utils.cmake component is included.
+-- Configuring done (0.5s)
+-- Generating done (0.5s)
+-- Build files have been written to: E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/armgcc/flash_release
