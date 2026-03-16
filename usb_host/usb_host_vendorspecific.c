@@ -5,18 +5,15 @@
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
+#define LOG_ENABLE 1
 #include "usb_host_config.h"
 #include "usb_host_vendorspecific.h"
 #include "usb_host_devices.h"
 #include "usb_spec.h"
 #include "fsl_os_abstraction.h"
 #include "fsl_debug_console.h"
+#include "log_manager.h"
 #include "ql_os.h"
-
-/* Use NXP Log Component for USB logging */
-#define LOG_ENABLE 1
-#include "fsl_component_log.h"
-LOG_MODULE_DEFINE(usb_host, kLOG_LevelDebug);
 
 /*******************************************************************************
  * Prototypes
@@ -33,8 +30,8 @@ static void USB_HostVendorSpecificBulkInCallback(void *param, usb_host_transfer_
 {
     usb_host_vendorspecific_instance_t *instance = (usb_host_vendorspecific_instance_t *)param;
 
-    /* Print for USB debugging - use PRINTF to bypass LOG system */
-    PRINTF("[USB] BulkIn: status=0x%X, len=%d, ep=0x%02X\r\n", 
+    /* USB BulkIn logging - DEBUG level (can be disabled for performance) */
+    LOGD_USB("BulkIn: status=0x%X, len=%d, ep=0x%02X\r\n",
            status, transfer->transferSofar, instance->inEndpoint);
 
     if (instance->inCallbackFn != NULL)
@@ -49,8 +46,8 @@ static void USB_HostVendorSpecificBulkOutCallback(void *param, usb_host_transfer
 {
     usb_host_vendorspecific_instance_t *instance = (usb_host_vendorspecific_instance_t *)param;
 
-    /* Print for USB debugging - use PRINTF to bypass LOG system */
-    PRINTF("[USB] BulkOut: status=0x%X, len=%d, ep=0x%02X\r\n",
+    /* USB BulkOut logging - DEBUG level (can be disabled for performance) */
+    LOGD_USB("BulkOut: status=0x%X, len=%d, ep=0x%02X\r\n",
            status, transfer->transferSofar, instance->outEndpoint);
 
     if (instance->outCallbackFn != NULL)
@@ -137,7 +134,7 @@ usb_status_t USB_HostVendorSpecificSetInterface(usb_host_class_handle classHandl
     instance->interfaceHandle = interfaceHandle;
     instance->interfaceNumber = interface->interfaceDesc->bInterfaceNumber;
 
-    LOG_DBG("SetInterface: Interface %d, %d endpoints",
+    LOGD_USB("SetInterface: Interface %d, %d endpoints",
            instance->interfaceNumber, interface->interfaceDesc->bNumEndpoints);
 
     /* Parse endpoints */
@@ -145,7 +142,7 @@ usb_status_t USB_HostVendorSpecificSetInterface(usb_host_class_handle classHandl
     {
         epDesc = interface->epList[epIndex].epDesc;
 
-        LOG_DBG("  EP[%d]: Addr=0x%02X, Attr=0x%02X, MaxPacket=%d",
+        LOGD_USB("  EP[%d]: Addr=0x%02X, Attr=0x%02X, MaxPacket=%d",
                epIndex, epDesc->bEndpointAddress, epDesc->bmAttributes,
                USB_SHORT_FROM_LITTLE_ENDIAN_ADDRESS(epDesc->wMaxPacketSize));
 
@@ -158,7 +155,7 @@ usb_status_t USB_HostVendorSpecificSetInterface(usb_host_class_handle classHandl
                 instance->inEndpoint = epDesc->bEndpointAddress;
                 instance->bulkInPacketSize = USB_SHORT_FROM_LITTLE_ENDIAN_ADDRESS(epDesc->wMaxPacketSize);
 
-                LOG_DBG("    -> Bulk IN, EP=0x%02X, MaxPacket=%d",
+                LOGD_USB("    -> Bulk IN, EP=0x%02X, MaxPacket=%d",
                        instance->inEndpoint, instance->bulkInPacketSize);
 
                 pipeInit.devInstance = instance->deviceHandle;
@@ -172,10 +169,10 @@ usb_status_t USB_HostVendorSpecificSetInterface(usb_host_class_handle classHandl
                 status = USB_HostOpenPipe(instance->hostHandle, &instance->inPipe, &pipeInit);
                 if (status != kStatus_USB_Success)
                 {
-                    LOG_ERR("OpenPipe IN failed (0x%X)", status);
+                    LOGE_USB("OpenPipe IN failed (0x%X)", status);
                     return status;
                 }
-                LOG_DBG("    -> IN Pipe opened OK");
+                LOGD_USB("    -> IN Pipe opened OK");
             }
             else
             {
@@ -183,7 +180,7 @@ usb_status_t USB_HostVendorSpecificSetInterface(usb_host_class_handle classHandl
                 instance->outEndpoint = epDesc->bEndpointAddress;
                 instance->bulkOutPacketSize = USB_SHORT_FROM_LITTLE_ENDIAN_ADDRESS(epDesc->wMaxPacketSize);
 
-                LOG_DBG("    -> Bulk OUT, EP=0x%02X, MaxPacket=%d",
+                LOGD_USB("    -> Bulk OUT, EP=0x%02X, MaxPacket=%d",
                        instance->outEndpoint, instance->bulkOutPacketSize);
 
                 pipeInit.devInstance = instance->deviceHandle;
@@ -197,10 +194,10 @@ usb_status_t USB_HostVendorSpecificSetInterface(usb_host_class_handle classHandl
                 status = USB_HostOpenPipe(instance->hostHandle, &instance->outPipe, &pipeInit);
                 if (status != kStatus_USB_Success)
                 {
-                    LOG_ERR("OpenPipe OUT failed (0x%X)", status);
+                    LOGE_USB("OpenPipe OUT failed (0x%X)", status);
                     return status;
                 }
-                LOG_DBG("    -> OUT Pipe opened OK");
+                LOGD_USB("    -> OUT Pipe opened OK");
             }
         }
     }
@@ -210,7 +207,7 @@ usb_status_t USB_HostVendorSpecificSetInterface(usb_host_class_handle classHandl
     instance->setInterfaceCallbackParam = callbackParam;
 
     /* Call callback to notify success - this is synchronous for our case */
-    LOG_DBG("SetInterface complete, calling callback...");
+    LOGD_USB("SetInterface complete, calling callback...");
     if (callbackFn != NULL)
     {
         callbackFn(callbackParam, NULL, kStatus_USB_Success);
@@ -231,29 +228,29 @@ usb_status_t USB_HostVendorSpecificSend(usb_host_class_handle classHandle,
 
     if (instance == NULL)
     {
-        LOG_ERR("Send: instance is NULL");
+        LOGE_USB("Send: instance is NULL");
         return kStatus_USB_InvalidHandle;
     }
 
     if (instance->outPipe == NULL)
     {
-        LOG_ERR("Send: outPipe is NULL");
+        LOGE_USB("Send: outPipe is NULL");
         return kStatus_USB_Error;
     }
 
-    LOG_DBG("Send: ep=0x%02X, len=%d, outPipe=%p, ifNum=%d", 
+    LOGD_USB("Send: ep=0x%02X, len=%d, outPipe=%p, ifNum=%d", 
            instance->outEndpoint, bufferLength, instance->outPipe, instance->interfaceNumber);
     
     /* Hex dump first 32 bytes of TX data for PPP debugging */
     if (bufferLength > 0 && buffer != NULL)
     {
-        LOG_DBG("TX Data (%u bytes):", bufferLength);
+        LOGD_USB("TX Data (%u bytes):", bufferLength);
     }
 
     status = USB_HostMallocTransfer(instance->hostHandle, &transfer);
     if (status != kStatus_USB_Success)
     {
-        LOG_ERR("Send: MallocTransfer failed 0x%X", status);
+        LOGE_USB("Send: MallocTransfer failed 0x%X", status);
         return status;
     }
 
@@ -268,12 +265,12 @@ usb_status_t USB_HostVendorSpecificSend(usb_host_class_handle classHandle,
     status = USB_HostSend(instance->hostHandle, instance->outPipe, transfer);
     if (status != kStatus_USB_Success)
     {
-        LOG_ERR("Send: USB_HostSend failed 0x%X", status);
+        LOGE_USB("Send: USB_HostSend failed 0x%X", status);
         USB_HostFreeTransfer(instance->hostHandle, transfer);
     }
     else
     {
-        LOG_DBG("Send: USB_HostSend OK");
+        LOGD_USB("Send: USB_HostSend OK");
     }
 
     return status;
@@ -291,23 +288,23 @@ usb_status_t USB_HostVendorSpecificRecv(usb_host_class_handle classHandle,
 
     if (instance == NULL)
     {
-        LOG_ERR("Recv: instance is NULL");
+        LOGE_USB("Recv: instance is NULL");
         return kStatus_USB_InvalidHandle;
     }
 
     if (instance->inPipe == NULL)
     {
-        LOG_ERR("Recv: inPipe is NULL");
+        LOGE_USB("Recv: inPipe is NULL");
         return kStatus_USB_Error;
     }
 
-    LOG_DBG("Recv: ep=0x%02X, inPipe=%p, len=%d, ifNum=%d", 
+    LOGD_USB("Recv: ep=0x%02X, inPipe=%p, len=%d, ifNum=%d", 
            instance->inEndpoint, instance->inPipe, bufferLength, instance->interfaceNumber);
 
     status = USB_HostMallocTransfer(instance->hostHandle, &transfer);
     if (status != kStatus_USB_Success)
     {
-        LOG_ERR("Recv: MallocTransfer failed 0x%X", status);
+        LOGE_USB("Recv: MallocTransfer failed 0x%X", status);
         return status;
     }
 
@@ -322,12 +319,12 @@ usb_status_t USB_HostVendorSpecificRecv(usb_host_class_handle classHandle,
     status = USB_HostRecv(instance->hostHandle, instance->inPipe, transfer);
     if (status != kStatus_USB_Success)
     {
-        LOG_ERR("Recv: USB_HostRecv failed 0x%X", status);
+        LOGE_USB("Recv: USB_HostRecv failed 0x%X", status);
         USB_HostFreeTransfer(instance->hostHandle, transfer);
     }
     else
     {
-        LOG_DBG("Recv: USB_HostRecv OK, waiting for callback...");
+        LOGD_USB("Recv: USB_HostRecv OK, waiting for callback...");
     }
 
     return status;
@@ -343,18 +340,18 @@ usb_status_t USB_HostVendorSpecificCancel(usb_host_class_handle classHandle,
         return kStatus_USB_InvalidHandle;
     }
 
-    LOG_DBG("Cancel: endpoint=0x%02X, inPipe=%p, outPipe=%p", 
+    LOGD_USB("Cancel: endpoint=0x%02X, inPipe=%p, outPipe=%p", 
            endpointAddress, instance->inPipe, instance->outPipe);
 
     if ((endpointAddress & USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_MASK) &&
         (instance->inPipe != NULL))
     {
-        LOG_DBG("Cancel: calling USB_HostCancelTransfer for IN pipe");
+        LOGD_USB("Cancel: calling USB_HostCancelTransfer for IN pipe");
         return USB_HostCancelTransfer(instance->hostHandle, instance->inPipe, NULL);
     }
     else if (instance->outPipe != NULL)
     {
-        LOG_DBG("Cancel: calling USB_HostCancelTransfer for OUT pipe");
+        LOGD_USB("Cancel: calling USB_HostCancelTransfer for OUT pipe");
         return USB_HostCancelTransfer(instance->hostHandle, instance->outPipe, NULL);
     }
 
@@ -375,18 +372,18 @@ usb_status_t USB_HostVendorSpecificClearStall(usb_host_class_handle classHandle,
     }
 
     direction = endpointAddress & USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_MASK;
-    LOG_DBG("ClearStall: endpoint=0x%02X, direction=%s", 
+    LOGD_USB("ClearStall: endpoint=0x%02X, direction=%s", 
            endpointAddress, (direction == USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_IN) ? "IN" : "OUT");
 
     /* Check if pipe exists for this endpoint */
     if ((direction == USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_IN) && (instance->inPipe == NULL))
     {
-        LOG_DBG("ClearStall: IN pipe not initialized");
+        LOGD_USB("ClearStall: IN pipe not initialized");
         return kStatus_USB_Error;
     }
     else if ((direction == USB_DESCRIPTOR_ENDPOINT_ADDRESS_DIRECTION_OUT) && (instance->outPipe == NULL))
     {
-        LOG_DBG("ClearStall: OUT pipe not initialized");
+        LOGD_USB("ClearStall: OUT pipe not initialized");
         return kStatus_USB_Error;
     }
 
@@ -398,7 +395,7 @@ usb_status_t USB_HostVendorSpecificClearStall(usb_host_class_handle classHandle,
     status = USB_HostMallocTransfer(instance->hostHandle, &transfer);
     if (status != kStatus_USB_Success)
     {
-        LOG_DBG("ClearStall: allocate transfer failed (0x%X)", status);
+        LOGD_USB("ClearStall: allocate transfer failed (0x%X)", status);
         return status;
     }
 
@@ -413,13 +410,13 @@ usb_status_t USB_HostVendorSpecificClearStall(usb_host_class_handle classHandle,
     transfer->setupPacket->wIndex        = USB_SHORT_TO_LITTLE_ENDIAN(endpointAddress);
     transfer->setupPacket->wLength       = 0;
 
-    LOG_DBG("ClearStall: sending CLEAR_FEATURE for endpoint 0x%02X", endpointAddress);
+    LOGD_USB("ClearStall: sending CLEAR_FEATURE for endpoint 0x%02X", endpointAddress);
 
     status = USB_HostSendSetup(instance->hostHandle, instance->controlPipe, transfer);
 
     if (status != kStatus_USB_Success)
     {
-        LOG_DBG("ClearStall: USB_HostSendSetup failed (0x%X)", status);
+        LOGD_USB("ClearStall: USB_HostSendSetup failed (0x%X)", status);
         (void)USB_HostFreeTransfer(instance->hostHandle, transfer);
         return status;
     }
@@ -431,7 +428,7 @@ usb_status_t USB_HostVendorSpecificClearStall(usb_host_class_handle classHandle,
     /* Free the transfer */
     (void)USB_HostFreeTransfer(instance->hostHandle, transfer);
 
-    LOG_DBG("ClearStall: completed for endpoint 0x%02X", endpointAddress);
+    LOGD_USB("ClearStall: completed for endpoint 0x%02X", endpointAddress);
 
     return kStatus_USB_Success;
 }

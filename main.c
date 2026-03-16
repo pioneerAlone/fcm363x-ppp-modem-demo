@@ -15,6 +15,8 @@
 #include "task.h"
 #include "usb_host_handler.h"
 #include "modem_manager.h"
+#include "log_manager.h"
+#include "log_config.h"
 #include "lwip/tcpip.h"
 
 /*******************************************************************************
@@ -68,6 +70,12 @@ static void printBanner(void)
 static void main_task(void *param)
 {
     (void)param;
+
+    /* Initialize log manager (after FreeRTOS scheduler started) */
+    Log_Init();
+
+    /* 应用日志配置 - 设置各个模块的日志级别 */
+    Log_ApplyConfig();
 
     /* Initialize LwIP TCP/IP stack */
     PRINTF("[Init] Initializing LwIP TCP/IP stack...\r\n");

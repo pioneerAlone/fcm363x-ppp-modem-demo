@@ -88,6 +88,17 @@ void Network_Test_UDP_Upload(const char *host, uint16_t port);
  */
 void Network_Test_RunAll(void);
 
+/*!
+ * @brief Test the log manager system with multi-threaded concurrency
+ *
+ * This function tests the log manager's thread safety and functionality by:
+ * - Creating multiple tasks that log simultaneously
+ * - Verifying all log levels work correctly
+ * - Testing different modules
+ * - Checking for any output corruption
+ */
+void Network_Test_LogManager(void);
+
 #ifdef __cplusplus
 }
 #endif

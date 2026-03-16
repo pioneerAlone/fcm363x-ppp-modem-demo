@@ -175,8 +175,8 @@
 #define MEMP_NUM_PPP_PCB                1
 #define MEMP_NUM_PPPOS_INTERFACES       1
 
-/* PPP debug */
-#define PPP_DEBUG                       LWIP_DBG_ON
+/* PPP debug - disabled to reduce log output */
+#define PPP_DEBUG                       LWIP_DBG_OFF
 
 /* PPP phase notification */
 #define PPP_NOTIFY_PHASE                1

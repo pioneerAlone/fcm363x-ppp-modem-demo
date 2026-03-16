@@ -1,0 +1,166 @@
+============================================
+Building PPP Modem Demo (flash_debug)
+============================================
+
+Configuring cmake...
+-- TOOLCHAIN_DIR: C:/Users/bakewell.wang/.mcuxpressotools/arm-gnu-toolchain-14.2.rel1-mingw-w64-x86_64-arm-none-eabi
+-- BUILD_TYPE: flash_debug
+-- TOOLCHAIN_DIR: C:/Users/bakewell.wang/.mcuxpressotools/arm-gnu-toolchain-14.2.rel1-mingw-w64-x86_64-arm-none-eabi
+-- BUILD_TYPE: flash_debug
+-- The C compiler identification is GNU 14.2.1
+-- The CXX compiler identification is GNU 14.2.1
+-- The ASM compiler identification is GNU
+-- Found assembler: C:/Users/bakewell.wang/.mcuxpressotools/arm-gnu-toolchain-14.2.rel1-mingw-w64-x86_64-arm-none-eabi/bin/arm-none-eabi-gcc.exe
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/CMSIS/Core/Include/CMSIS_Include_core_cm.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/common_task/component_common_task.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/lists/component_lists.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/log/component_log.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/flash/mflash/component_mflash_offchip.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/osa/component_osa.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/osa/component_osa_free_rtos.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/osa/component_osa_template_config.cmake component is included.
+Use E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/osa/config/fsl_os_abstraction_config.h in component_osa_template_config.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/serial_manager/component_serial_manager.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/serial_manager/component_serial_manager_uart.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/components/uart/component_usart_adapter.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/device_CMSIS.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/device_startup.RW612.cmake component is included.
+Use E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/gcc/startup_RW612.S in device_startup.RW612.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/device_system.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_cache_cache64.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_clock.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_common.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/flash_config/driver_flash_config.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_flexcomm.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_flexcomm_usart.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_flexspi.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_i2s_bridge.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_inputmux_connections.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_io_mux.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_iped_rw61x.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_lpc_gpio.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_memory.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_ocotp_rw61x.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_power.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/drivers/driver_reset.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/rtos/freertos/freertos-kernel/middleware_freertos-kernel.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/rtos/freertos/freertos-kernel/middleware_freertos-kernel_cm33_non_trustzone.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/rtos/freertos/freertos-kernel/middleware_freertos-kernel_config.cmake component is included.
+Skip E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/rtos/freertos/freertos-kernel/template/FreeRTOSConfig.h in middleware_freertos-kernel_config because user-defined file E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/armgcc/../config/FreeRTOSConfig.h has been added into project.
+Use E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/rtos/freertos/freertos-kernel/template/ARM_CM33_3_priority_bits/FreeRTOSConfig_Gen.h in middleware_freertos-kernel_config.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/rtos/freertos/freertos-kernel/middleware_freertos-kernel_heap_4.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/lwip/middleware_lwip.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/lwip/middleware_lwip_sys_arch_dynamic.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/usb/middleware_usb_common_header.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/usb/middleware_usb_host_common_header.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/usb/middleware_usb_host_ehci.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/usb/middleware_usb_host_ehci_config_header.cmake component is included.
+Skip E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/usb/config/host/ehci/usb_host_config.h in middleware_usb_host_ehci_config_header because user-defined file E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/armgcc/../config/usb_host_config.h has been added into project.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/usb/middleware_usb_host_stack.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/utilities/utilities_misc_utilities.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/utilities/debug_console/utility_assert.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/utilities/utility_debug_console.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/utilities/utility_str.RW612.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/quectel/platforms/rw61x/quectel_quec_open_common.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/quectel/platforms/rw61x/quectel_quec_open_mem.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/quectel/platforms/rw61x/quectel_quec_open_os.cmake component is included.
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/quectel/platforms/rw61x/quectel_quec_open_utils.cmake component is included.
+-- Configuring done (1.8s)
+-- Generating done (0.8s)
+-- Build files have been written to: E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/armgcc/flash_debug
+
+Building...
+
+make: Entering directory `E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/armgcc/flash_debug'
+make[1]: Entering directory `E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/armgcc/flash_debug'
+make[2]: Entering directory `E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/armgcc/flash_debug'
+make[2]: Leaving directory `E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/armgcc/flash_debug'
+make[2]: Entering directory `E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/armgcc/flash_debug'
+[  0%] Building C object CMakeFiles/quec_ppp_modem.elf.dir/8ae2a75cc6d74b2a26db6e3479c6dc01/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/main.c.obj
+[  1%] Building C object CMakeFiles/quec_ppp_modem.elf.dir/087bbdcc97cefbe6c78f076cbb67bc92/boards/fcm363x/quectel_examples/ppp_modem_demo/hardware_init.c.obj
+[  1%] Building C object CMakeFiles/quec_ppp_modem.elf.dir/8ae2a75cc6d74b2a26db6e3479c6dc01/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/pin_mux.c.obj
+[  2%] Building C object CMakeFiles/quec_ppp_modem.elf.dir/8ae2a75cc6d74b2a26db6e3479c6dc01/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/board.c.obj
+[  3%] Building C object CMakeFiles/quec_ppp_modem.elf.dir/087bbdcc97cefbe6c78f076cbb67bc92/boards/fcm363x/quectel_examples/ppp_modem_demo/clock_config.c.obj
+[  3%] Building C object CMakeFiles/quec_ppp_modem.elf.dir/7bbc591c518aef3c6336d170b79e7fee/quectel_examples/ppp_modem_demo/usb_host/usb_host_handler.c.obj
+[  4%] Building C object CMakeFiles/quec_ppp_modem.elf.dir/7a921dbf594b52799515d3aae19f5971/ppp_modem_demo/usb_host/usb_host_vendorspecific.c.obj
+[  4%] Building C object CMakeFiles/quec_ppp_modem.elf.dir/245b3d5f4057f28bdf9091cbae4e5d73/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_manager.c.obj
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_manager.c:665:27: warning: "/*" within comment [-Wcomment]
+  665 | /*! @brief Run modem state/*!
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_manager.c: In function 'Modem_Manager_Process':
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_manager.c:744:17: warning: variable 'testsComplete' set but not used [-Wunused-but-set-variable]
+  744 |     static bool testsComplete = false;
+      |                 ^~~~~~~~~~~~~
+[  5%] Building C object CMakeFiles/quec_ppp_modem.elf.dir/087bbdcc97cefbe6c78f076cbb67bc92/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_at.c.obj
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_at.c:70:14: warning: 's_AsyncCallbackParam' defined but not used [-Wunused-variable]
+   70 | static void *s_AsyncCallbackParam = NULL;
+      |              ^~~~~~~~~~~~~~~~~~~~
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_at.c:69:28: warning: 's_AsyncCallback' defined but not used [-Wunused-variable]
+   69 | static modem_at_callback_t s_AsyncCallback = NULL;
+      |                            ^~~~~~~~~~~~~~~
+[  6%] Building C object CMakeFiles/quec_ppp_modem.elf.dir/245b3d5f4057f28bdf9091cbae4e5d73/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_ppp.c.obj
+In file included from E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/lwip/src/include/netif/ppp/ppp_impl.h:54,
+                 from E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_ppp.c:19:
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/lwip/src/include/netif/ppp/pppdebug.h:52:9: warning: "LOG_INFO" redefined
+   52 | #define LOG_INFO      (PPP_DEBUG)
+      |         ^~~~~~~~
+In file included from E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/config/app_config.h:29,
+                 from <command-line>:
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/log_manager.h:155:9: note: this is the location of the previous definition
+  155 | #define LOG_INFO(module, ...) \
+      |         ^~~~~~~~
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/lwip/src/include/netif/ppp/pppdebug.h:54:9: warning: "LOG_DEBUG" redefined
+   54 | #define LOG_DEBUG     (PPP_DEBUG)
+      |         ^~~~~~~~~
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/log_manager.h:162:9: note: this is the location of the previous definition
+  162 | #define LOG_DEBUG(module, ...) \
+      |         ^~~~~~~~~
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/lwip/src/include/netif/ppp/ppp_impl.h:504:9: warning: "GETCHAR" redefined
+  504 | #define GETCHAR(c, cp) { \
+      |         ^~~~~~~
+In file included from E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/lwip/port/arch/cc.h:149,
+                 from E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/lwip/src/include/lwip/arch.h:48,
+                 from E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/lwip/src/include/lwip/debug.h:40,
+                 from E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/lwip/src/include/lwip/opt.h:53,
+                 from E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/lwip/src/include/lwip/netif.h:41,
+                 from E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_ppp.h:13,
+                 from E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_ppp.c:8:
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/utilities/debug_console/fsl_debug_console.h:78:9: note: this is the location of the previous definition
+   78 | #define GETCHAR DbgConsole_Getchar
+      |         ^~~~~~~
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/middleware/lwip/src/include/netif/ppp/ppp_impl.h:507:9: warning: "PUTCHAR" redefined
+  507 | #define PUTCHAR(c, cp) { \
+      |         ^~~~~~~
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/devices/RW612/utilities/debug_console/fsl_debug_console.h:77:9: note: this is the location of the previous definition
+   77 | #define PUTCHAR DbgConsole_Putchar
+      |         ^~~~~~~
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_ppp.c: In function 'debug_print_stop_async':
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_ppp.c:61:5: error: implicit declaration of function 'LOG_DBG'; did you mean 'LOG_DEBUG'? [-Wimplicit-function-declaration]
+   61 |     LOG_DBG("StopAsync called from: %s", caller);
+      |     ^~~~~~~
+      |     LOG_DEBUG
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_ppp.c: In function 'ModemPPP_ProcessReceivedData':
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_ppp.c:237:18: warning: unused variable 'dstIP' [-Wunused-variable]
+  237 |         uint32_t dstIP = *(uint32_t*)(data + ipOffset + 16);
+      |                  ^~~~~
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_ppp.c:236:18: warning: unused variable 'srcIP' [-Wunused-variable]
+  236 |         uint32_t srcIP = *(uint32_t*)(data + ipOffset + 12);
+      |                  ^~~~~
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_ppp.c: In function 'ModemPPP_RxTask':
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_ppp.c:1261:34: warning: unused variable 'ipData' [-Wunused-variable]
+ 1261 |                         uint8_t *ipData = data;
+      |                                  ^~~~~~
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_ppp.c:1133:25: warning: unused variable 'lastRxTick' [-Wunused-variable]
+ 1133 |         static uint32_t lastRxTick = 0;
+      |                         ^~~~~~~~~~
+E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_ppp.c:1132:25: warning: unused variable 'lastRxTime' [-Wunused-variable]
+ 1132 |         static uint32_t lastRxTime = 0;
+      |                         ^~~~~~~~~~
+make[2]: *** [CMakeFiles/quec_ppp_modem.elf.dir/245b3d5f4057f28bdf9091cbae4e5d73/fcm363x/quectel_examples/ppp_modem_demo/modem/modem_ppp.c.obj] Error 1
+make[2]: Leaving directory `E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/armgcc/flash_debug'
+make[1]: *** [CMakeFiles/quec_ppp_modem.elf.dir/all] Error 2
+make[1]: Leaving directory `E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/armgcc/flash_debug'
+make: *** [all] Error 2
+make: Leaving directory `E:/quectel/module/wifi/FCM363X/f01x_r03-main/Code/boards/fcm363x/quectel_examples/ppp_modem_demo/armgcc/flash_debug'
+
+[ERROR] Build failed!
+Press any key to continue . . . 

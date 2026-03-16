@@ -1,1 +1,0 @@
-﻿[100%] Built target quec_ppp_modem.elf

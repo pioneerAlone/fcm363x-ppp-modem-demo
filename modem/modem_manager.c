@@ -12,6 +12,8 @@
 #include "modem_manager.h"
 #include "modem_at.h"
 #include "modem_ppp.h"
+#include "modem_db.h"
+#include "log_manager.h"
 #include "fsl_debug_console.h"
 #include "ql_os.h"
 #include "ql_mem.h"
@@ -23,27 +25,7 @@
  * Definitions
  ******************************************************************************/
 
-/*! @brief EG800K USB Vendor ID */
-#define EG800K_VID    0x2C7C
-
-/*! @brief EG800K USB Product ID */
-#define EG800K_PID    0x6002
-
-/*! @brief EG915Q/EG916Q USB Product ID (ECM mode) */
-#define EG915Q_PID    0x6007
-
-/*! @brief Modem type detection based on PID */
-#define IS_EG915Q_SERIES(pid)    ((pid) == EG915Q_PID)
-#define IS_EG800AK_SERIES(pid)   ((pid) == EG800K_PID)
-
-/*! @brief Get expected interface numbers based on modem type */
-#if defined(CONFIG_MODEM_TYPE) && (CONFIG_MODEM_TYPE == MODEM_TYPE_EG915Q)
-#define EXPECTED_AT_INTERFACE    2
-#define EXPECTED_PPP_INTERFACE   3
-#else
-#define EXPECTED_AT_INTERFACE    3
-#define EXPECTED_PPP_INTERFACE   4
-#endif
+/* All modem detection is handled by modem_db module */
 
 /*******************************************************************************
  * Variables
@@ -74,25 +56,24 @@ static void ModemManager_SetInterfaceCallback(void *param, usb_host_transfer_t *
 {
     modem_instance_t *modemInstance = (modem_instance_t *)param;
 
-    PRINTF("\r\n========== SetInterface Callback (PPP) ==========\r\n");
-    PRINTF("[Modem] Status: 0x%X\r\n", status);
+    LOGD_MAIN("SetInterface Callback (PPP): Status=0x%X\r\n", status);
 
     if (status == kStatus_USB_Success)
     {
         modemInstance->pppInterfaceReady = true;
-        PRINTF("[Modem] >>> PPP Interface set successfully! <<<\r\n");
+        LOGI_MAIN("PPP Interface set successfully!\r\n");
 
         /* Check if AT interface is also ready */
         if (modemInstance->atInterfaceReady)
         {
             modemInstance->deviceState = kModemDeviceState_Ready;
-            PRINTF("[Modem] >>> All interfaces ready for communication <<<\r\n");
+            PRINTF("\r\n[Modem] >>> All interfaces ready for communication <<<\r\n");
             s_ConnState = kModemState_DeviceAttached;
         }
     }
     else
     {
-        PRINTF("[Modem] ERROR: Set PPP interface failed (0x%X)\r\n", status);
+        LOGE_MAIN("Set PPP interface failed (0x%X)\r\n", status);
         modemInstance->deviceState = kModemDeviceState_Detached;
     }
 }
@@ -105,25 +86,24 @@ static void ModemManager_SetATInterfaceCallback(void *param, usb_host_transfer_t
 {
     modem_instance_t *modemInstance = (modem_instance_t *)param;
 
-    PRINTF("\r\n========== SetInterface Callback (AT) ==========\r\n");
-    PRINTF("[Modem] Status: 0x%X\r\n", status);
+    LOGD_MAIN("SetInterface Callback (AT): Status=0x%X\r\n", status);
 
     if (status == kStatus_USB_Success)
     {
         modemInstance->atInterfaceReady = true;
-        PRINTF("[Modem] >>> AT Interface set successfully! <<<\r\n");
+        LOGI_MAIN("AT Interface set successfully!\r\n");
 
         /* Check if PPP interface is also ready */
         if (modemInstance->pppInterfaceReady)
         {
             modemInstance->deviceState = kModemDeviceState_Ready;
-            PRINTF("[Modem] >>> All interfaces ready for communication <<<\r\n");
+            PRINTF("\r\n[Modem] >>> All interfaces ready for communication <<<\r\n");
             s_ConnState = kModemState_DeviceAttached;
         }
     }
     else
     {
-        PRINTF("[Modem] ERROR: Set AT interface failed (0x%X)\r\n", status);
+        LOGE_MAIN("Set AT interface failed (0x%X)\r\n", status);
         /* Still try to continue with PPP interface */
     }
 }
@@ -160,7 +140,7 @@ usb_status_t Modem_Manager_Init(usb_host_handle hostHandle)
 
     s_ConnState = kModemState_Idle;
 
-    PRINTF("[Modem] Manager initialized\r\n");
+    LOGI_MAIN("Modem Manager initialized\r\n");
 
     return kStatus_USB_Success;
 }
@@ -178,16 +158,16 @@ usb_status_t Modem_Manager_HostEvent(usb_device_handle deviceHandle,
     usb_host_interface_t *interface;
     uint32_t infoValue;
 
-    PRINTF("\r\n========== USB Host Event ==========\r\n");
-    PRINTF("[Modem] Event: 0x%08lX\r\n", eventCode);
+    LOGD_MAIN("USB Host Event: 0x%08lX\r\n", eventCode);
 
     switch (eventCode & 0xFFFF)
     {
         case kUSB_HostEventAttach:
-            PRINTF("[Modem] === kUSB_HostEventAttach ===\r\n");
+            LOGD_MAIN("Event: Device Attach\r\n");
             configuration = (usb_host_configuration_t *)configurationHandle;
-            PRINTF("[Modem] Configuration count: %d\r\n", configuration->configurationDesc->bConfigurationValue);
-            PRINTF("[Modem] Interface count: %d\r\n", configuration->interfaceCount);
+            LOGD_MAIN("Configuration count: %d, Interface count: %d\r\n", 
+                     configuration->configurationDesc->bConfigurationValue,
+                     configuration->interfaceCount);
 
             /* Get VID/PID first */
             USB_HostHelperGetPeripheralInformation(deviceHandle, kUSB_HostGetDeviceVID, &infoValue);
@@ -195,28 +175,33 @@ usb_status_t Modem_Manager_HostEvent(usb_device_handle deviceHandle,
             USB_HostHelperGetPeripheralInformation(deviceHandle, kUSB_HostGetDevicePID, &infoValue);
             s_ModemInstance.pid = (uint16_t)infoValue;
 
-            /* Determine expected interface numbers based on modem type */
-            uint8_t expectedAtIf;
-            uint8_t expectedPppIf;
-            if (IS_EG915Q_SERIES(s_ModemInstance.pid))
+            /* Identify modem by VID/PID */
+            modem_type_t detectedType = Modem_DB_Identify(s_ModemInstance.vid, s_ModemInstance.pid);
+
+            /* Get modem configuration */
+            const modem_config_t *modemConfig = NULL;
+            if (detectedType != MODEM_TYPE_NONE)
             {
-                expectedAtIf = 2;   /* EG915Q: AT on Interface 2 */
-                expectedPppIf = 3;  /* EG915Q: PPP on Interface 3 */
-                PRINTF("[Modem] Detected EG915Q/EG916Q series (PID=0x%04X)\r\n", s_ModemInstance.pid);
+                modemConfig = Modem_DB_GetConfig(detectedType);
+                PRINTF("\r\n[Modem] >>> Auto-detected: %s (VID=0x%04X, PID=0x%04X) <<<\r\n",
+                       modemConfig->name, s_ModemInstance.vid, s_ModemInstance.pid);
             }
             else
             {
-                expectedAtIf = 3;   /* EG800AK: AT on Interface 3 */
-                expectedPppIf = 3;  /* EG915Q: PPP on Interface 3, EG800AK: PPP on Interface 4 */
-                PRINTF("[Modem] Detected EG800AK series (PID=0x%04X)\r\n", s_ModemInstance.pid);
+                LOGW_MAIN("Unknown modem (VID=0x%04X, PID=0x%04X), using fallback detection\r\n",
+                       s_ModemInstance.vid, s_ModemInstance.pid);
             }
+
+            /* Get expected interface numbers from configuration */
+            uint8_t expectedAtIf = (modemConfig != NULL) ? modemConfig->at_interface.interface_number : 0;
+            uint8_t expectedPppIf = (modemConfig != NULL) ? modemConfig->ppp_interface.interface_number : 0;
 
             /* Scan all interfaces */
             s_ModemInstance.totalInterfaces = configuration->interfaceCount;
             for (interfaceIndex = 0; interfaceIndex < configuration->interfaceCount; interfaceIndex++)
             {
                 interface = &configuration->interfaceList[interfaceIndex];
-                PRINTF("[Modem] Interface[%d]: Class=0x%02X, SubClass=0x%02X, Protocol=0x%02X, EPCount=%d, IfNum=%d\r\n",
+                LOGD_MAIN("Interface[%d]: Class=0x%02X, SubClass=0x%02X, Protocol=0x%02X, EPCount=%d, IfNum=%d\r\n",
                        interfaceIndex,
                        interface->interfaceDesc->bInterfaceClass,
                        interface->interfaceDesc->bInterfaceSubClass,
@@ -229,34 +214,34 @@ usb_status_t Modem_Manager_HostEvent(usb_device_handle deviceHandle,
                 {
                     uint8_t ifNum = interface->interfaceDesc->bInterfaceNumber;
 
-                    PRINTF("[Modem]   -> Vendor Specific interface %d found\r\n", ifNum);
+                    LOGD_MAIN("Vendor Specific interface %d found\r\n", ifNum);
 
                     /* Identify AT and PPP interfaces based on expected numbers */
                     if (ifNum == expectedAtIf)
                     {
                         s_ModemInstance.atInterfaceHandle = interface;
                         s_ModemInstance.atInterfaceNumber = ifNum;
-                        PRINTF("[Modem]   -> AT interface identified (IfNum=%d)\r\n", ifNum);
+                        LOGD_MAIN("AT interface identified (IfNum=%d)\r\n", ifNum);
                     }
                     else if (ifNum == expectedPppIf)
                     {
                         s_ModemInstance.interfaceHandle = interface;
                         s_ModemInstance.interfaceNumber = ifNum;
-                        PRINTF("[Modem]   -> PPP interface identified (IfNum=%d)\r\n", ifNum);
+                        LOGD_MAIN("PPP interface identified (IfNum=%d)\r\n", ifNum);
                     }
                     else if (s_ModemInstance.atInterfaceHandle == NULL)
                     {
                         /* Fallback: use first Vendor Specific interface as AT */
                         s_ModemInstance.atInterfaceHandle = interface;
                         s_ModemInstance.atInterfaceNumber = ifNum;
-                        PRINTF("[Modem]   -> Using as AT interface (fallback, IfNum=%d)\r\n", ifNum);
+                        LOGD_MAIN("Using as AT interface (fallback, IfNum=%d)\r\n", ifNum);
                     }
                     else if (s_ModemInstance.interfaceHandle == NULL)
                     {
                         /* Fallback: use second Vendor Specific interface as PPP */
                         s_ModemInstance.interfaceHandle = interface;
                         s_ModemInstance.interfaceNumber = ifNum;
-                        PRINTF("[Modem]   -> Using as PPP interface (fallback, IfNum=%d)\r\n", ifNum);
+                        LOGD_MAIN("Using as PPP interface (fallback, IfNum=%d)\r\n", ifNum);
                     }
 
                     s_ModemInstance.deviceHandle = deviceHandle;
@@ -272,47 +257,45 @@ usb_status_t Modem_Manager_HostEvent(usb_device_handle deviceHandle,
                 PRINTF("[Modem]     AT Interface: %d\r\n", s_ModemInstance.atInterfaceNumber);
                 PRINTF("[Modem]     PPP Interface: %d\r\n", s_ModemInstance.interfaceNumber);
 
-                if (IS_EG915Q_SERIES(s_ModemInstance.pid))
+                if (modemConfig != NULL)
                 {
-                    PRINTF("[Modem]     Device: EG915Q/EG916Q series\r\n");
+                    PRINTF("[Modem]     Device: %s\r\n", modemConfig->name);
                 }
-                else if (IS_EG800AK_SERIES(s_ModemInstance.pid))
+                else
                 {
-                    PRINTF("[Modem]     Device: EG800AK series\r\n");
+                    LOGW_MAIN("Device: Unknown (using fallback)\r\n");
                 }
                 status = kStatus_USB_Success;
             }
             else
             {
-                PRINTF("[Modem] No Vendor Specific interface found\r\n");
+                LOGW_MAIN("No Vendor Specific interface found\r\n");
                 status = kStatus_USB_NotSupported;
             }
             break;
 
         case kUSB_HostEventNotSupported:
-            PRINTF("[Modem] === kUSB_HostEventNotSupported ===\r\n");
-            PRINTF("[Modem] Device class not supported by any driver\r\n");
+            LOGW_MAIN("Device class not supported by any driver\r\n");
             break;
 
         case kUSB_HostEventEnumerationDone:
-            PRINTF("[Modem] === kUSB_HostEventEnumerationDone ===\r\n");
+            LOGD_MAIN("Enumeration Done\r\n");
             if (s_ModemInstance.deviceState == kModemDeviceState_Attached)
             {
                 /* Initialize AT interface first */
                 if (s_ModemInstance.atInterfaceHandle != NULL)
                 {
-                    PRINTF("[Modem] Initializing AT interface driver...\r\n");
+                    LOGD_MAIN("Initializing AT interface driver...\r\n");
                     status = USB_HostVendorSpecificInit(s_ModemInstance.deviceHandle,
                                                          &s_ModemInstance.atClassHandle);
                     if (status != kStatus_USB_Success)
                     {
-                        PRINTF("[Modem] ERROR: USB_HostVendorSpecificInit (AT) failed (0x%X)\r\n", status);
+                        LOGE_MAIN("USB_HostVendorSpecificInit (AT) failed (0x%X)\r\n", status);
                     }
                     else
                     {
-                        PRINTF("[Modem] AT driver initialized OK\r\n");
-                        s_ModemInstance.deviceState = kModemDeviceState_SetInterface;
-                        PRINTF("[Modem] Setting AT interface %d...\r\n", s_ModemInstance.atInterfaceNumber);
+                        LOGD_MAIN("AT driver initialized OK\r\n");
+                        LOGD_MAIN("Setting AT interface %d...\r\n", s_ModemInstance.atInterfaceNumber);
                         status = USB_HostVendorSpecificSetInterface(s_ModemInstance.atClassHandle,
                                                                     s_ModemInstance.atInterfaceHandle,
                                                                     0,
@@ -320,7 +303,7 @@ usb_status_t Modem_Manager_HostEvent(usb_device_handle deviceHandle,
                                                                     &s_ModemInstance);
                         if (status != kStatus_USB_Success)
                         {
-                            PRINTF("[Modem] ERROR: Set AT interface failed (0x%X)\r\n", status);
+                            LOGE_MAIN("Set AT interface failed (0x%X)\r\n", status);
                         }
                     }
                 }
@@ -328,17 +311,17 @@ usb_status_t Modem_Manager_HostEvent(usb_device_handle deviceHandle,
                 /* Initialize PPP interface */
                 if (s_ModemInstance.interfaceHandle != NULL)
                 {
-                    PRINTF("[Modem] Initializing PPP interface driver...\r\n");
+                    LOGD_MAIN("Initializing PPP interface driver...\r\n");
                     status = USB_HostVendorSpecificInit(s_ModemInstance.deviceHandle,
                                                          &s_ModemInstance.classHandle);
                     if (status != kStatus_USB_Success)
                     {
-                        PRINTF("[Modem] ERROR: USB_HostVendorSpecificInit (PPP) failed (0x%X)\r\n", status);
+                        LOGE_MAIN("USB_HostVendorSpecificInit (PPP) failed (0x%X)\r\n", status);
                     }
                     else
                     {
-                        PRINTF("[Modem] PPP driver initialized OK\r\n");
-                        PRINTF("[Modem] Setting PPP interface %d...\r\n", s_ModemInstance.interfaceNumber);
+                        LOGD_MAIN("PPP driver initialized OK\r\n");
+                        LOGD_MAIN("Setting PPP interface %d...\r\n", s_ModemInstance.interfaceNumber);
                         status = USB_HostVendorSpecificSetInterface(s_ModemInstance.classHandle,
                                                                     s_ModemInstance.interfaceHandle,
                                                                     0,
@@ -346,29 +329,28 @@ usb_status_t Modem_Manager_HostEvent(usb_device_handle deviceHandle,
                                                                     &s_ModemInstance);
                         if (status != kStatus_USB_Success)
                         {
-                            PRINTF("[Modem] ERROR: Set PPP interface failed (0x%X)\r\n", status);
+                            LOGE_MAIN("Set PPP interface failed (0x%X)\r\n", status);
                         }
                     }
                 }
             }
             else
             {
-                PRINTF("[Modem] No pending device to enumerate\r\n");
+                LOGW_MAIN("No pending device to enumerate\r\n");
             }
             break;
 
         case kUSB_HostEventDetach:
-            PRINTF("[Modem] === kUSB_HostEventDetach ===\r\n");
-            PRINTF("[Modem] Device removed, cleaning up...\r\n");
+            LOGI_MAIN("Device removed, cleaning up...\r\n");
             
             /* Deinitialize AT class driver */
             if (s_ModemInstance.atClassHandle != NULL)
             {
-                PRINTF("[Modem] Deinitializing AT driver...\r\n");
+                LOGD_MAIN("Deinitializing AT driver...\r\n");
                 usb_status_t deinitStatus = USB_HostVendorSpecificDeinit(s_ModemInstance.atClassHandle);
                 if (deinitStatus != kStatus_USB_Success)
                 {
-                    PRINTF("[Modem] WARNING: AT Deinit failed (0x%X)\r\n", deinitStatus);
+                    LOGW_MAIN("AT Deinit failed (0x%X)\r\n", deinitStatus);
                 }
                 s_ModemInstance.atClassHandle = NULL;
             }
@@ -376,11 +358,11 @@ usb_status_t Modem_Manager_HostEvent(usb_device_handle deviceHandle,
             /* Deinitialize PPP class driver */
             if (s_ModemInstance.classHandle != NULL)
             {
-                PRINTF("[Modem] Deinitializing PPP driver...\r\n");
+                LOGD_MAIN("Deinitializing PPP driver...\r\n");
                 usb_status_t deinitStatus = USB_HostVendorSpecificDeinit(s_ModemInstance.classHandle);
                 if (deinitStatus != kStatus_USB_Success)
                 {
-                    PRINTF("[Modem] WARNING: PPP Deinit failed (0x%X)\r\n", deinitStatus);
+                    LOGW_MAIN("PPP Deinit failed (0x%X)\r\n", deinitStatus);
                 }
                 s_ModemInstance.classHandle = NULL;
             }
@@ -388,24 +370,24 @@ usb_status_t Modem_Manager_HostEvent(usb_device_handle deviceHandle,
             /* Close AT interface */
             if (s_ModemInstance.atInterfaceHandle != NULL)
             {
-                PRINTF("[Modem] Closing AT interface...\r\n");
+                LOGD_MAIN("Closing AT interface...\r\n");
                 usb_status_t closeStatus = USB_HostCloseDeviceInterface(s_ModemInstance.deviceHandle,
                                                                          s_ModemInstance.atInterfaceHandle);
                 if (closeStatus != kStatus_USB_Success)
                 {
-                    PRINTF("[Modem] WARNING: Close AT interface failed (0x%X)\r\n", closeStatus);
+                    LOGW_MAIN("Close AT interface failed (0x%X)\r\n", closeStatus);
                 }
             }
             
             /* Close PPP interface - required for USB Host to re-enable port change interrupt */
             if (s_ModemInstance.interfaceHandle != NULL)
             {
-                PRINTF("[Modem] Closing PPP interface...\r\n");
+                LOGD_MAIN("Closing PPP interface...\r\n");
                 usb_status_t closeStatus = USB_HostCloseDeviceInterface(s_ModemInstance.deviceHandle, 
                                                                          s_ModemInstance.interfaceHandle);
                 if (closeStatus != kStatus_USB_Success)
                 {
-                    PRINTF("[Modem] WARNING: Close PPP interface failed (0x%X)\r\n", closeStatus);
+                    LOGW_MAIN("Close PPP interface failed (0x%X)\r\n", closeStatus);
                 }
             }
             
@@ -423,33 +405,28 @@ usb_status_t Modem_Manager_HostEvent(usb_device_handle deviceHandle,
             s_ModemInstance.pppInterfaceReady = false;
             s_ConnState = kModemState_Disconnected;
             
-            PRINTF("[Modem] Cleanup complete, ready for new device\r\n");
+            LOGI_MAIN("Cleanup complete, ready for new device\r\n");
             break;
 
         case kUSB_HostEventEnumerationFail:
-            PRINTF("[Modem] === kUSB_HostEventEnumerationFail ===\r\n");
-            PRINTF("[Modem] Device enumeration failed, resetting...\r\n");
+            LOGE_MAIN("Device enumeration failed, resetting...\r\n");
             s_ModemInstance.deviceState = kModemDeviceState_Idle;
             break;
 
         case kUSB_HostEventSuspended:
-            PRINTF("[Modem] === kUSB_HostEventSuspended ===\r\n");
-            PRINTF("[Modem] USB bus/device suspended\r\n");
+            LOGD_MAIN("USB bus/device suspended\r\n");
             break;
 
         case kUSB_HostEventNotSuspended:
-            PRINTF("[Modem] === kUSB_HostEventNotSuspended ===\r\n");
-            PRINTF("[Modem] USB suspend failed\r\n");
+            LOGW_MAIN("USB suspend failed\r\n");
             break;
 
         case kUSB_HostEventDetectResume:
-            PRINTF("[Modem] === kUSB_HostEventDetectResume ===\r\n");
-            PRINTF("[Modem] Resume signal detected\r\n");
+            LOGD_MAIN("Resume signal detected\r\n");
             break;
 
         case kUSB_HostEventResumed:
-            PRINTF("[Modem] === kUSB_HostEventResumed ===\r\n");
-            PRINTF("[Modem] USB bus/device resumed\r\n");
+            LOGD_MAIN("USB bus/device resumed\r\n");
             break;
 
         default:
@@ -533,7 +510,7 @@ usb_status_t Modem_Manager_AT_Send(uint8_t *buffer, uint32_t bufferLength,
 {
     if (s_ModemInstance.atClassHandle == NULL)
     {
-        PRINTF("[Modem] AT_Send Error: atClassHandle is NULL\r\n");
+        LOGE_MAIN("AT_Send Error: atClassHandle is NULL\r\n");
         return kStatus_USB_InvalidHandle;
     }
 
@@ -549,7 +526,7 @@ usb_status_t Modem_Manager_AT_Recv(uint8_t *buffer, uint32_t bufferLength,
 {
     if (s_ModemInstance.atClassHandle == NULL)
     {
-        PRINTF("[Modem] AT_Recv Error: atClassHandle is NULL\r\n");
+        LOGE_MAIN("AT_Recv Error: atClassHandle is NULL\r\n");
         return kStatus_USB_InvalidHandle;
     }
 
@@ -606,7 +583,7 @@ usb_status_t Modem_Manager_PPP_Send(uint8_t *buffer, uint32_t bufferLength,
 {
     if (s_ModemInstance.classHandle == NULL)
     {
-        PRINTF("[Modem] PPP_Send Error: classHandle is NULL\r\n");
+        LOGE_MAIN("PPP_Send Error: classHandle is NULL\r\n");
         return kStatus_USB_InvalidHandle;
     }
 
@@ -622,7 +599,7 @@ usb_status_t Modem_Manager_PPP_Recv(uint8_t *buffer, uint32_t bufferLength,
 {
     if (s_ModemInstance.classHandle == NULL)
     {
-        PRINTF("[Modem] PPP_Recv Error: classHandle is NULL\r\n");
+        LOGE_MAIN("PPP_Recv Error: classHandle is NULL\r\n");
         return kStatus_USB_InvalidHandle;
     }
 
@@ -638,23 +615,23 @@ usb_status_t Modem_Manager_PPP_Reinit(void)
 {
     if (s_ModemInstance.classHandle == NULL)
     {
-        PRINTF("[Modem] PPP_Reinit Error: classHandle is NULL\r\n");
+        LOGE_MAIN("PPP_Reinit Error: classHandle is NULL\r\n");
         return kStatus_USB_InvalidHandle;
     }
 
-    PRINTF("[Modem] PPP_Reinit: Cancelling pending transfers...\r\n");
+    LOGD_MAIN("PPP_Reinit: Cancelling pending transfers...\r\n");
 
     /* Cancel any pending RX transfer - PPP interface uses EP 0x87 for EG915Q (Interface 3) */
     usb_status_t status = USB_HostVendorSpecificCancel(s_ModemInstance.classHandle, 0x87);
     if (status != kStatus_USB_Success && status != kStatus_USB_Error)
     {
-        PRINTF("[Modem] PPP_Reinit: Cancel RX failed (0x%X)\r\n", status);
+        LOGW_MAIN("PPP_Reinit: Cancel RX failed (0x%X)\r\n", status);
     }
 
     /* Small delay to allow USB to settle */
     ql_os_task_sleep_ms(10);
 
-    PRINTF("[Modem] PPP_Reinit: Reinit complete\r\n");
+    LOGD_MAIN("PPP_Reinit: Reinit complete\r\n");
     return kStatus_USB_Success;
 }
 
@@ -781,7 +758,7 @@ void Modem_Manager_Process(void)
             else
             {
                 /* Tests failed - stay in testing state and retry after delay */
-                PRINTF("[Modem] Tests failed, will retry in 5 seconds...\r\n");
+                LOGW_MAIN("Tests failed, will retry in 5 seconds...\r\n");
                 ql_os_task_sleep_ms(5000);
                 /* Re-run tests */
             }
@@ -789,23 +766,21 @@ void Modem_Manager_Process(void)
 
         case kModemState_TestComplete:
             /* Tests passed, wait for user to proceed to Stage 3 */
-            PRINTF("\r\n[Modem] Stage 2 tests complete.\r\n");
-            PRINTF("[Modem] Waiting 5 seconds before Stage 3...\r\n");
+            LOGI_MAIN("Stage 2 tests complete.\r\n");
+            LOGI_MAIN("Waiting 5 seconds before Stage 3...\r\n");
             ql_os_task_sleep_ms(5000);
             s_ConnState = kModemState_Ready;
             break;
 
         case kModemState_Ready:
             /* Modem ready, waiting for PPP connect command */
-            PRINTF("\r\n========================================\r\n");
-            PRINTF("[Modem] Ready for PPP connection (Stage 3)\r\n");
-            PRINTF("========================================\r\n");
+            LOGI_MAIN("Ready for PPP connection (Stage 3)\r\n");
             ql_os_task_sleep_ms(3000);
             s_ConnState = kModemState_Connecting;
             break;
 
         case kModemState_Connecting:
-            PRINTF("\r\n[Modem] Starting PPP connection...\r\n");
+            LOGI_MAIN("Starting PPP connection...\r\n");
             if (Modem_PPP_Connect(NULL, NULL))
             {
                 /* PPP module handles the rest, wait for connection */

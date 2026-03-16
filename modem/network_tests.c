@@ -10,6 +10,7 @@
  */
 
 #include "network_tests.h"
+#include "log_manager.h"
 #include "fsl_debug_console.h"
 #include "ql_os.h"
 #include "ql_mem.h"
@@ -672,7 +673,11 @@ void Network_Test_RunAll(void)
     PRINTF("\r\n========================================\r\n");
     PRINTF("[Test] Starting comprehensive network tests\r\n");
     PRINTF("========================================\r\n");
-    
+
+    /* Test log manager first */
+    //PRINTF("\r\n[Test] Running log manager test first...\r\n");
+    //Network_Test_LogManager();
+
     /* Wait for network to stabilize */
     ql_os_task_sleep_ms(2000);
     
@@ -706,5 +711,155 @@ void Network_Test_RunAll(void)
     
     PRINTF("\r\n========================================\r\n");
     PRINTF("[Test] All network tests completed\r\n");
+    PRINTF("========================================\r\n");
+}
+
+/*******************************************************************************
+ * Log Manager Test Functions
+ ******************************************************************************/
+
+/* Test task parameters */
+#define LOG_TEST_TASK_COUNT      3
+#define LOG_TEST_ITERATIONS      10
+#define LOG_TEST_TASK_STACK_SIZE 2048
+#define LOG_TEST_TASK_PRIORITY   3
+
+/* Test task handles */
+static ql_task_t g_logTestTasks[LOG_TEST_TASK_COUNT] = {NULL};
+static volatile int g_logTestCounter = 0;
+
+/* Test task function */
+static void log_test_task(void *param)
+{
+    int task_id = (int)(uintptr_t)param;
+    int iterations = 0;
+
+    for (int i = 0; i < LOG_TEST_ITERATIONS; i++)
+    {
+        iterations++;
+
+        /* Test different log levels for different modules */
+        switch (task_id)
+        {
+            case 0:
+                LOGI_PPP("[Task-%d] PPP module test iteration %d\r\n", task_id, iterations);
+                LOGD_PPP("[Task-%d] PPP debug message %d\r\n", task_id, i);
+                break;
+            case 1:
+                LOGI_USB("[Task-%d] USB module test iteration %d\r\n", task_id, iterations);
+                LOGD_USB("[Task-%d] USB debug message %d\r\n", task_id, i);
+                break;
+            case 2:
+                LOGI_AT("[Task-%d] AT module test iteration %d\r\n", task_id, iterations);
+                LOGD_AT("[Task-%d] AT debug message %d\r\n", task_id, i);
+                break;
+        }
+
+        /* Small delay to allow task switching */
+        ql_os_task_sleep_ms(10);
+    }
+
+    /* Test error and warning levels */
+    if (task_id == 0)
+    {
+        LOGE_PPP("[Task-%d] This is an ERROR level test message\r\n", task_id);
+        LOGW_PPP("[Task-%d] This is a WARNING level test message\r\n", task_id);
+    }
+
+    g_logTestCounter++;
+    ql_os_task_delete(NULL);
+}
+
+void Network_Test_LogManager(void)
+{
+    PRINTF("\r\n========================================\r\n");
+    PRINTF("[Test] Log Manager Test - Thread Safety & Functionality\r\n");
+    PRINTF("========================================\r\n");
+
+    g_logTestCounter = 0;
+
+    PRINTF("\r\n--- Test 1: Single thread logging ---\r\n");
+    LOGI_MAIN("Main thread test message 1\r\n");
+    LOGI_MAIN("Main thread test message 2\r\n");
+    LOGD_MAIN("Main thread debug message\r\n");
+    LOGE_MAIN("Main thread error message\r\n");
+    ql_os_task_sleep_ms(500);
+
+    PRINTF("\r\n--- Test 2: Log level filtering ---\r\n");
+    PRINTF("Setting global log level to ERROR (should only show ERROR)\r\n");
+    Log_SetLevel(LOG_LEVEL_ERROR);
+    LOGI_MAIN("This INFO message should NOT appear\r\n");
+    LOGD_MAIN("This DEBUG message should NOT appear\r\n");
+    LOGW_MAIN("This WARNING message should NOT appear\r\n");
+    LOGE_MAIN("This ERROR message SHOULD appear\r\n");
+    ql_os_task_sleep_ms(500);
+
+    PRINTF("\r\nRestoring log level to INFO\r\n");
+    Log_SetLevel(LOG_LEVEL_INFO);
+    LOGI_MAIN("This INFO message SHOULD appear\r\n");
+    ql_os_task_sleep_ms(500);
+
+    PRINTF("\r\n--- Test 3: Module level control ---\r\n");
+    PRINTF("Disabling USB module logs\r\n");
+    Log_SetModuleEnable(LOG_MODULE_USB, false);
+    LOGI_USB("This USB message should NOT appear\r\n");
+    LOGI_PPP("This PPP message SHOULD appear\r\n");
+    ql_os_task_sleep_ms(500);
+
+    PRINTF("Re-enabling USB module logs\r\n");
+    Log_SetModuleEnable(LOG_MODULE_USB, true);
+    LOGI_USB("This USB message SHOULD appear\r\n");
+    ql_os_task_sleep_ms(500);
+
+    PRINTF("\r\n--- Test 4: Multi-threaded concurrent logging (Thread Safety) ---\r\n");
+    PRINTF("Creating %d tasks for concurrent logging...\r\n", LOG_TEST_TASK_COUNT);
+
+    /* Create multiple tasks that will log simultaneously */
+    for (int i = 0; i < LOG_TEST_TASK_COUNT; i++)
+    {
+        if (ql_os_task_create(&g_logTestTasks[i], LOG_TEST_TASK_STACK_SIZE, LOG_TEST_TASK_PRIORITY,
+                             "log_test", log_test_task, (void*)(uintptr_t)i) != QL_OS_OK)
+        {
+            PRINTF("Failed to create log test task %d\r\n", i);
+        }
+        else
+        {
+            PRINTF("Created log test task %d\r\n", i);
+        }
+    }
+
+    /* Wait for all tasks to complete */
+    PRINTF("Waiting for all tasks to complete...\r\n");
+    int timeout = 50; /* 5 seconds timeout */
+    while (g_logTestCounter < LOG_TEST_TASK_COUNT && timeout > 0)
+    {
+        ql_os_task_sleep_ms(100);
+        timeout--;
+    }
+
+    if (timeout > 0)
+    {
+        PRINTF("All %d tasks completed successfully\r\n", LOG_TEST_TASK_COUNT);
+    }
+    else
+    {
+        PRINTF("Timeout waiting for tasks (completed: %d/%d)\r\n",
+               g_logTestCounter, LOG_TEST_TASK_COUNT);
+    }
+
+    PRINTF("\r\n--- Test 5: High-frequency logging stress test ---\r\n");
+    PRINTF("Performing 100 rapid log calls...\r\n");
+    for (int i = 0; i < 100; i++)
+    {
+        LOGI_MAIN("Stress test iteration %d\r\n", i);
+        if (i % 10 == 0)
+        {
+            ql_os_task_sleep_ms(10); /* Small pause every 10 iterations */
+        }
+    }
+
+    PRINTF("\r\n========================================\r\n");
+    PRINTF("Log Manager Test Completed\r\n");
+    PRINTF("If you see clean, non-mixed log output above, thread safety is working!\r\n");
     PRINTF("========================================\r\n");
 }

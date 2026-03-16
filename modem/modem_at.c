@@ -7,6 +7,7 @@
 
 #include "modem_at.h"
 #include "modem_manager.h"
+#include "log_manager.h"
 #include "../usb_host/usb_host_vendorspecific.h"
 #include "fsl_debug_console.h"
 #include "ql_os.h"
@@ -93,7 +94,7 @@ static void Modem_AT_TxCallback(void *param, uint8_t *buffer, uint32_t length, u
     s_TxDone = true;
     s_TxStatus = status;
     
-    PRINTF("[AT] TX Callback: len=%d, status=0x%X\r\n", length, status);
+    LOGD_AT("TX Callback: len=%d, status=0x%X\r\n", length, status);
     
     if (s_AtSemaphore != NULL)
     {
@@ -106,9 +107,8 @@ static void Modem_AT_TxCallback(void *param, uint8_t *buffer, uint32_t length, u
  */
 static void Modem_AT_RxCallback(void *param, uint8_t *buffer, uint32_t length, usb_status_t status)
 {
-    PRINTF("[AT] RxCallback ENTER: status=0x%X, len=%d, s_RxPending=%d, s_CancelInProgress=%d\r\n", 
-           status, length, s_RxPending, s_CancelInProgress);
-    
+    LOGD_AT("RxCallback ENTER: status=0x%X, len=%d, s_RxPending=%d, s_CancelInProgress=%d\r\n",
+               status, length, s_RxPending, s_CancelInProgress);    
     s_RxPending = false;  /* RX no longer pending */
     
     /* If cancel in progress, just mark it done and don't process */
@@ -128,7 +128,7 @@ static void Modem_AT_RxCallback(void *param, uint8_t *buffer, uint32_t length, u
             s_ResponseLen += length;
             s_ResponseBuffer[s_ResponseLen] = '\0';
             
-            PRINTF("[AT] RX: %.*s\r\n", length, buffer);
+            LOGD_AT("RX: %.*s\r\n", length, buffer);
         }
         
         /* Check if we have a complete response (ends with OK, ERROR, or CONNECT) */

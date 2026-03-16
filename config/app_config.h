@@ -10,6 +10,9 @@
 /* USB Host Configuration - must be included before usb_host.h */
 #include "usb_host_config.h"
 
+/* Include modem database for configuration */
+#include "modem_db.h"
+
 /* Application configuration */
 
 /* Module name */
@@ -27,46 +30,14 @@
 #define PPP_MODEM_DIAL_STRING   "ATD*99#"
 #define PPP_MODEM_TIMEOUT_MS    30000
 
-/*!
- * @brief Modem type enumeration
- *
- * Different Quectel modems have different USB interface layouts:
- * - EG800AK/EG800K: AT=Interface 3, PPP=Interface 4
- * - EG915Q/EG916Q/EG91xN: AT=Interface 2, PPP=Interface 3 (ECM mode)
- */
-typedef enum {
-    MODEM_TYPE_UNKNOWN = 0,
-    MODEM_TYPE_EG800AK,      /* EG800AK/EG800K: AT=3, PPP=4 */
-    MODEM_TYPE_EG915Q,       /* EG915Q/EG916Q/EG91xN: AT=2, PPP=3 (ECM mode) */
-} modem_type_t;
-
 /* Default modem type - can be changed via menuconfig or compile option */
 #ifndef CONFIG_MODEM_TYPE
 #define CONFIG_MODEM_TYPE       MODEM_TYPE_EG800AK
 #endif
 
-/*!
- * @brief Get AT interface number based on modem type
- */
-#if (CONFIG_MODEM_TYPE == MODEM_TYPE_EG915Q)
-#define MODEM_AT_INTERFACE      2
-#define MODEM_PPP_INTERFACE     3
-#else
+/* Backward compatibility macros for legacy code */
 #define MODEM_AT_INTERFACE      3
 #define MODEM_PPP_INTERFACE     4
-#endif
-
-/* EG800AK USB Configuration */
-#define EG800AK_VID               0x2C7C
-#define EG800AK_PID               0x6002
-#define EG800AK_AT_INTERFACE      3
-#define EG800AK_MODEM_INTERFACE    4
-
-/* EG915Q/EG916Q USB Configuration (ECM mode) */
-#define EG915Q_VID                0x2C7C
-#define EG915Q_PID                0x6007
-#define EG915Q_AT_INTERFACE       2
-#define EG915Q_PPP_INTERFACE      3
 
 /* Debug options */
 #define APP_DEBUG_UART            1

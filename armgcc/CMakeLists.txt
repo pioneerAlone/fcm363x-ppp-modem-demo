@@ -78,6 +78,12 @@ target_sources(${MCUX_SDK_PROJECT_NAME} PRIVATE
 "${ProjDirPath}/../modem/modem_ppp.h"
 "${ProjDirPath}/../modem/network_tests.c"
 "${ProjDirPath}/../modem/network_tests.h"
+"${ProjDirPath}/../modem/modem_db.c"
+"${ProjDirPath}/../modem/modem_db.h"
+"${ProjDirPath}/../modem/modem_auto_detect.c"
+"${ProjDirPath}/../modem/modem_auto_detect.h"
+"${ProjDirPath}/../modem/log_manager.c"
+"${ProjDirPath}/../modem/log_manager.h"
 )
 
 # Include directories

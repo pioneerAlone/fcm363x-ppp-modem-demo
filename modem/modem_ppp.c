@@ -5,12 +5,17 @@
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
+#define LOG_ENABLE 1
 #include "modem_ppp.h"
 #include "modem_at.h"
 #include "modem_manager.h"
+#include "log_manager.h"
 #include "fsl_debug_console.h"
 #include "ql_os.h"
 #include "ql_error.h"
+
+#include "fsl_common.h"  /* For DisableGlobalIRQ/EnableGlobalIRQ */
+
 #include "lwip/netif.h"
 #include "lwip/dns.h"
 #include "lwip/tcpip.h"
@@ -21,13 +26,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>
-
-#include "fsl_common.h"  /* For DisableGlobalIRQ/EnableGlobalIRQ */
-
-/* Use NXP Log Component for PPP logging */
-#define LOG_ENABLE 1
-#include "fsl_component_log.h"
-LOG_MODULE_DEFINE(ppp_modem, kLOG_LevelDebug);
 
 /*******************************************************************************
  * Definitions
@@ -62,23 +60,23 @@ LOG_MODULE_DEFINE(ppp_modem, kLOG_LevelDebug);
  ******************************************************************************/
 void debug_print_stop_async(const char *caller)
 {
-    LOG_DBG("StopAsync called from: %s", caller);
+    LOGD_PPP("StopAsync called from: %s", caller);
 }
 
 void debug_print_stop_async_with_addr(uint32_t addr)
 {
-    LOG_DBG("StopAsync called from addr: 0x%08X", addr);
+    LOGD_PPP("StopAsync called from addr: 0x%08X", addr);
 }
 
 void debug_print_qh_deinit(const char *func_name)
 {
-    LOG_DBG("QhQtdListDeinit called from: %s", func_name);
+    LOGD_PPP("QhQtdListDeinit called from: %s", func_name);
 }
 
 void debug_print_ehci_bulk_transfer(uint32_t results, uint32_t overlay, uint32_t len, uint32_t qh_link, uint8_t dir)
 {
     /* dir: USB_IN=1, USB_OUT=0 */
-    LOG_DBG("Bulk%s: results=0x%08X, overlay=0x%08X, len=%d, qh_link=0x%08X", 
+    LOGD_PPP("Bulk%s: results=0x%08X, overlay=0x%08X, len=%d, qh_link=0x%08X",
            (dir == 1) ? "In" : "Out", results, overlay, len, qh_link);
 }
 
@@ -141,6 +139,7 @@ static volatile bool s_PppRxNeedsRestart = false;         /* Flag: need to resta
 static volatile uint32_t s_PppRxQueueUsage = 0;           /* Current queue usage for backpressure */
 static volatile uint32_t s_PppTxCompleteTick = 0;          /* Timestamp of last TX completion for RX delay */
 static volatile bool s_PppTxJustCompleted = false;         /* Flag: TX just completed, need delay before RX */
+static volatile uint32_t s_PppInvalidDataCount = 0;       /* Count of invalid PPP frames (non-0x7E start) */
 
 /*******************************************************************************
  * Prototypes
@@ -195,23 +194,40 @@ static void ModemPPP_ProcessReceivedData(uint8_t *data, uint32_t length)
         }
     }
     
-    PRINTF("[PPP] RX#%u: len=%u, flags=%d at [", rxFrameCount, length, flagCount);
+    /* RX debugging - only enabled at VERBOSE level */
+    LOGV_PPP("RX#%u: len=%u, flags=%d at [", rxFrameCount, length, flagCount);
     for (int j = 0; j < flagIdx && j < 4; j++) {
         PRINTF("%d ", flagPositions[j]);
     }
     PRINTF("]\r\n");
     
     /* Check if data starts with 0x7E (flag) */
-    if (data[0] != 0x7E) {
-        PRINTF("[PPP] WARNING: RX data does not start with 0x7E! First byte=0x%02X\r\n", data[0]);
-    }
     
-    /* DEBUG: Print complete PPP packet for analysis */
-    PRINTF("[PPP] RX_DATA[%u]: ", length);
-    for (uint32_t i = 0; i < length; i++) {
-        PRINTF("%02X ", data[i]);
-    }
-    PRINTF("\r\n");
+        if (data[0] != 0x7E) {
+    
+            /* This is not a valid PPP frame start, but don't delay or pause
+    
+             * Just count it for statistics and let LwIP handle it
+    
+             * LwIP's pppos_input() will ignore invalid frames automatically
+    
+             */
+    
+            s_PppInvalidDataCount++;
+    
+            
+    
+            /* Log warning only for first few invalid frames to avoid log flooding */
+    
+            if (s_PppInvalidDataCount <= 5) {
+    
+                LOGW_PPP("Invalid PPP frame (non-0x7E start): 0x%02X (count=%lu)\r\n", 
+    
+                       data[0], s_PppInvalidDataCount);
+    
+            }
+    
+        }
     
     /* Try to parse IP packet if this is IP data */
     uint32_t ipOffset = 0;
@@ -249,7 +265,7 @@ static void ModemPPP_ProcessReceivedData(uint8_t *data, uint32_t length)
              * 0x08 0x08 0x08 0x08 = 8.8.8.8
              * 0x0A 0x14 0xB1 0x82 = 10.20.177.130
              */
-            PRINTF("[PPP] IP: ver=%d, proto=%s(%d), src=%u.%u.%u.%u, dst=%u.%u.%u.%u\r\n",
+            LOGV_PPP("IP: ver=%d, proto=%s(%d), src=%u.%u.%u.%u, dst=%u.%u.%u.%u\r\n",
                    ipVersion, protocolStr, ipProtocol,
                    data[ipOffset + 12], data[ipOffset + 13], data[ipOffset + 14], data[ipOffset + 15],
                    data[ipOffset + 16], data[ipOffset + 17], data[ipOffset + 18], data[ipOffset + 19]);
@@ -263,7 +279,7 @@ static void ModemPPP_ProcessReceivedData(uint8_t *data, uint32_t length)
                 else if (icmpType == 8) icmpTypeStr = "Echo Request";
                 else if (icmpType == 11) icmpTypeStr = "Time Exceeded";
                 
-                PRINTF("[PPP] ICMP: type=%s(%d)\r\n", icmpTypeStr, icmpType);
+                LOGV_PPP("ICMP: type=%s(%d)\r\n", icmpTypeStr, icmpType);
             }
         }
     }
@@ -272,6 +288,14 @@ static void ModemPPP_ProcessReceivedData(uint8_t *data, uint32_t length)
      * pppos_input processes the data synchronously in the current context
      * This helps avoid potential race conditions between USB task and TCP/IP thread
      */
+    
+    /* Reset invalid data counter if this is a valid PPP frame (starts with 0x7E)
+     * LwIP will handle invalid frames, so we just track statistics
+     */
+    if (data[0] == 0x7E) {
+        s_PppInvalidDataCount = 0;  /* Reset counter on valid frame */
+    }
+    
     pppos_input(s_PppPcb, data, (int)length);
 }
 
@@ -316,12 +340,12 @@ static void ModemPPP_StatusCallback(ppp_pcb *pcb, int errCode, void *ctx)
     switch (errCode)
     {
         case PPPERR_NONE:
-            PRINTF("\r\n[PPP] ========== CONNECTED ==========\r\n");
+            LOGI_PPP("\r\n[PPP] ========== CONNECTED ==========\r\n");
             s_PppState = kPppState_Connected;
 #if LWIP_IPV4
-            PRINTF("[PPP] Local IP:  %s\r\n", ip4addr_ntoa(netif_ip4_addr(&s_PppNetif)));
-            PRINTF("[PPP] Gateway:   %s\r\n", ip4addr_ntoa(netif_ip4_gw(&s_PppNetif)));
-            PRINTF("[PPP] Netmask:   %s\r\n", ip4addr_ntoa(netif_ip4_netmask(&s_PppNetif)));
+            LOGI_PPP("[PPP] Local IP:  %s\r\n", ip4addr_ntoa(netif_ip4_addr(&s_PppNetif)));
+            LOGI_PPP("[PPP] Gateway:   %s\r\n", ip4addr_ntoa(netif_ip4_gw(&s_PppNetif)));
+            LOGI_PPP("[PPP] Netmask:   %s\r\n", ip4addr_ntoa(netif_ip4_netmask(&s_PppNetif)));
 #endif
 #if LWIP_DNS
             {
@@ -334,53 +358,53 @@ static void ModemPPP_StatusCallback(ppp_pcb *pcb, int errCode, void *ctx)
             /* CRITICAL: Bring up PPP interface and set as default route */
             netif_set_up(&s_PppNetif);
             netif_set_default(&s_PppNetif);
-            PRINTF("[PPP] Network interface enabled and set as default\r\n");
+            LOGI_PPP("Network interface enabled and set as default\r\n");
             
             /* IMPORTANT: Give modem time to stabilize after IPCP negotiation
              * The modem's USB endpoint needs time to transition from PPP control
              * to IP data mode. Without this delay, the first IP packets may cause
              * stall conditions on the Bulk IN endpoint.
              */
-            PRINTF("[PPP] Waiting for modem to stabilize (2s)...\r\n");
+            LOGI_PPP("Waiting for modem to stabilize (2s)...\r\n");
             ql_os_task_sleep_ms(2000);
             
-            PRINTF("[PPP] Modem ready for IP traffic\r\n");
+            LOGI_PPP("Modem ready for IP traffic\r\n");
 
             PRINTF("[PPP] ================================\r\n\r\n");
             break;
 
         case PPPERR_CONNECT:
-            PRINTF("[PPP] Connection lost\r\n");
+            LOGE_PPP("Connection lost\r\n");
             s_PppRunning = false;
             s_PppState = kPppState_Error;
             break;
 
         case PPPERR_AUTHFAIL:
-            PRINTF("[PPP] Authentication failed\r\n");
+            LOGE_PPP("Authentication failed\r\n");
             s_PppRunning = false;
             s_PppState = kPppState_Error;
             break;
 
         case PPPERR_PROTOCOL:
-            PRINTF("[PPP] Protocol error\r\n");
+            LOGE_PPP("Protocol error\r\n");
             s_PppRunning = false;
             s_PppState = kPppState_Error;
             break;
 
         case PPPERR_USER:
-            PRINTF("[PPP] Disconnected by user\r\n");
+            LOGE_PPP("Disconnected by user\r\n");
             s_PppRunning = false;
             s_PppState = kPppState_Idle;
             break;
 
         case PPPERR_PEERDEAD:
-            PRINTF("[PPP] Peer not responding\r\n");
+            LOGE_PPP("Peer not responding\r\n");
             s_PppRunning = false;
             s_PppState = kPppState_Error;
             break;
 
         default:
-            PRINTF("[PPP] Error code: %d\r\n", errCode);
+            LOGE_PPP("Error code: %d\r\n", errCode);
             s_PppRunning = false;
             s_PppState = kPppState_Error;
             break;
@@ -410,13 +434,13 @@ static void ModemPPP_TxCallback(void *param, uint8_t *buffer, uint32_t length, u
     s_PppTxCompleteTick = ql_os_uptime_ms();
     
     if (txCbCount <= 10) {
-        PRINTF("[PPP] TX_CB#%u: status=0x%X, rxPending=%d, tick=%lu\r\n", 
+        LOGD_PPP("TX_CB#%u: status=0x%X, rxPending=%d, tick=%lu\r\n", 
                txCbCount, status, s_PppRxPending, s_PppTxCompleteTick);
     }
     
     if (status != kStatus_USB_Success)
     {
-        PRINTF("[PPP] TX error: 0x%X\r\n", status);
+        LOGE_PPP("TX error: 0x%X\r\n", status);
     }
     
     s_PppTxStatus = status;
@@ -479,11 +503,11 @@ static modem_at_result_t PPP_AT_SendCommand(const char *command, char *response,
     
     if (cmdLen >= sizeof(cmdBuffer))
     {
-        PRINTF("[PPP-AT] Command too long\r\n");
+        LOGE_PPP("[PPP-AT] Command too long\r\n");
         return kModemAt_InvalidParam;
     }
     
-    PRINTF("[PPP-AT] Sending: %s\r\n", cmdBuffer);
+    LOGD_PPP("[PPP-AT] Sending: %s\r\n", cmdBuffer);
     
     /* Send command via the main interface (Interface 3)
      * This is the same interface that will be used for PPP data after dial
@@ -492,7 +516,7 @@ static modem_at_result_t PPP_AT_SendCommand(const char *command, char *response,
                                  ModemPPP_TxCallback, (void *)&txComplete);
     if (status != kStatus_USB_Success)
     {
-        PRINTF("[PPP-AT] Send failed: 0x%X\r\n", status);
+        LOGE_PPP("[PPP-AT] Send failed: 0x%X\r\n", status);
         return kModemAt_NoResponse;
     }
     
@@ -506,7 +530,7 @@ static modem_at_result_t PPP_AT_SendCommand(const char *command, char *response,
     
     if (!txComplete)
     {
-        PRINTF("[PPP-AT] TX timeout\r\n");
+        LOGW_PPP("[PPP-AT] TX timeout\r\n");
         return kModemAt_Timeout;
     }
     
@@ -514,15 +538,15 @@ static modem_at_result_t PPP_AT_SendCommand(const char *command, char *response,
     rxBuffer[0] = '\0';
     responseLen = 0;
     rxComplete = false;
-    PRINTF("[PPP-AT] Starting receive request...\r\n");
+    LOGD_PPP("[PPP-AT] Starting receive request...\r\n");
     status = Modem_Manager_Recv(rxBuffer, sizeof(rxBuffer) - 1,
                                  ModemPPP_RxCallback, (void *)&rxComplete);
     if (status != kStatus_USB_Success)
     {
-        PRINTF("[PPP-AT] Recv start failed: 0x%X\r\n", status);
+        LOGE_PPP("[PPP-AT] Recv start failed: 0x%X\r\n", status);
         return kModemAt_NoResponse;
     }
-    PRINTF("[PPP-AT] Receive request submitted successfully\r\n");
+    LOGD_PPP("[PPP-AT] Receive request submitted successfully\r\n");
     
     /* Wait for response with timeout */
     timeoutCount = 0;
@@ -534,7 +558,7 @@ static modem_at_result_t PPP_AT_SendCommand(const char *command, char *response,
     
     if (!rxComplete)
     {
-        PRINTF("[PPP-AT] RX timeout\r\n");
+        LOGW_PPP("[PPP-AT] RX timeout\r\n");
         return kModemAt_Timeout;
     }
     
@@ -546,7 +570,7 @@ static modem_at_result_t PPP_AT_SendCommand(const char *command, char *response,
         memcpy(response, rxBuffer, copyLen);
         response[copyLen] = '\0';
         
-        PRINTF("[PPP-AT] Response: %s\r\n", response);
+        LOGD_PPP("[PPP-AT] Response: %s\r\n", response);
     }
     
     /* Parse response for result */
@@ -555,7 +579,7 @@ static modem_at_result_t PPP_AT_SendCommand(const char *command, char *response,
         /* Check if this is CONNECT response for dial command */
         if (strstr((char *)rxBuffer, "CONNECT") != NULL)
         {
-            PRINTF("[PPP-AT] >>> CONNECT received - entering PPP mode <<<\r\n");
+            LOGI_PPP("[PPP-AT] >>> CONNECT received - entering PPP mode <<<\r\n");
         }
         return kModemAt_Ok;
     }
@@ -579,7 +603,7 @@ static modem_at_result_t PPP_AT_SendCommand(const char *command, char *response,
     /* CONNECT without OK - still treat as success for dial commands */
     if (strstr((char *)rxBuffer, "CONNECT") != NULL)
     {
-        PRINTF("[PPP-AT] >>> CONNECT received - entering PPP mode <<<\r\n");
+        LOGI_PPP("[PPP-AT] >>> CONNECT received - entering PPP mode <<<\r\n");
         return kModemAt_Ok;
     }
     
@@ -604,7 +628,7 @@ static void ModemPPP_RxCallback(void *param, uint8_t *buffer, uint32_t length, u
     if (status != kStatus_USB_Success && status != kStatus_USB_TransferCancel)
     {
         /* Log detailed error info including TX state */
-        PRINTF("[PPP] RX_ERR#%u: status=0x%X, len=%d, txPending=%d, rxPending=%d\r\n", 
+        LOGD_PPP("RX_ERR#%u: status=0x%X, len=%d, txPending=%d, rxPending=%d\r\n", 
                rxErrLogCount, status, length, s_PppTxPending, s_PppRxPending);
     }
     else if (status == kStatus_USB_Success)
@@ -613,13 +637,13 @@ static void ModemPPP_RxCallback(void *param, uint8_t *buffer, uint32_t length, u
         static uint32_t rxLogCount = 0;
         rxLogCount++;
         if (rxLogCount <= 5) {
-            PRINTF("[PPP] RX_CB: len=%d\r\n", length);
+            LOGD_PPP("RX_CB: len=%d\r\n", length);
         }
         /* RX successful - clear TX just completed flag as things are working */
         if (s_PppTxJustCompleted)
         {
             uint32_t currentTick = ql_os_uptime_ms();
-            PRINTF("[PPP] RX success after TX: took %lums\r\n", currentTick - s_PppTxCompleteTick);
+            LOGD_PPP("RX success after TX: took %lums\r\n", currentTick - s_PppTxCompleteTick);
             s_PppTxJustCompleted = false;
         }
     }
@@ -661,7 +685,7 @@ static void ModemPPP_RxCallback(void *param, uint8_t *buffer, uint32_t length, u
             if (s_PppRxQueueUsage >= PPP_RX_QUEUE_WATERMARK)
             {
                 s_PppRxPaused = true;
-                PRINTF("[PPP] RX watermark reached (%lu >= %d), pausing RX\r\n", 
+                LOGD_PPP("RX watermark reached (%lu >= %d), pausing RX\r\n", 
                        s_PppRxQueueUsage, PPP_RX_QUEUE_WATERMARK);
             }
         }
@@ -707,19 +731,31 @@ static void ModemPPP_RxCallback(void *param, uint8_t *buffer, uint32_t length, u
         
                             
         
-                            if (ret == QL_GENERAL_ERROR)
+                                                        if (ret == QL_GENERAL_ERROR)
         
-                            {
+                            
         
-                                PRINTF("[PPP] RX queue full (timeout) - enabling backpressure (dropped=%lu)\r\n", s_PppRxDropCount);
+                                                        {
         
-                            }
+                            
         
-                            else
+                                                            LOGW_PPP("RX queue full (timeout) - enabling backpressure (dropped=%lu)\r\n", s_PppRxDropCount);
         
-                            {
+                            
         
-                                PRINTF("[PPP] RX queue error 0x%X - enabling backpressure (dropped=%lu)\r\n", (unsigned int)ret, s_PppRxDropCount);
+                                                        }
+        
+                            
+        
+                                                        else
+        
+                            
+        
+                                                        {
+        
+                            
+        
+                                                            LOGW_PPP("RX queue error 0x%X - enabling backpressure (dropped=%lu)\r\n", (unsigned int)ret, s_PppRxDropCount);
         
                             }
         
@@ -775,15 +811,15 @@ static void ModemPPP_RxCallback(void *param, uint8_t *buffer, uint32_t length, u
     else if (status == kStatus_USB_TransferCancel)
     {
         /* Transfer was cancelled - this should NOT happen in normal PPP operation! */
-        PRINTF("[PPP] RX CANCELLED - indicates USB cancel was called!\r\n");
+        LOGD_PPP("RX CANCELLED - indicates USB cancel was called!\r\n");
     }
     else if (status != kStatus_USB_Success)
     {
         s_PppRxTransferFailCount++;
         uint32_t currentTick = ql_os_uptime_ms();
         uint32_t timeSinceTx = s_PppTxJustCompleted ? (currentTick - s_PppTxCompleteTick) : 0;
-        PRINTF("[PPP] RX error: 0x%X, len=%d (failCount=%lu), timeSinceTx=%lums, txJustCompleted=%d\r\n", 
-                status, length, s_PppRxTransferFailCount, timeSinceTx, s_PppTxJustCompleted);
+        LOGW_PPP("RX error: 0x%X, len=%d (failCount=%lu), timeSinceTx=%lums, txJustCompleted=%d\r\n",
+           status, length, s_PppRxTransferFailCount, timeSinceTx, s_PppTxJustCompleted);
     }
 
     /* Handle error - set flag for task to restart RX, don't restart in callback
@@ -793,7 +829,7 @@ static void ModemPPP_RxCallback(void *param, uint8_t *buffer, uint32_t length, u
     {
         if (status == kStatus_USB_TransferStall)
         {
-            PRINTF("[PPP] RX stall detected (0x%X), will clear stall in task\r\n", status);
+            LOGW_PPP("RX stall detected (0x%X), will clear stall in task\r\n", status);
             s_PppRxNeedsStallClear = true;
         }
         else if (status == kStatus_USB_TransferFailed)
@@ -804,10 +840,10 @@ static void ModemPPP_RxCallback(void *param, uint8_t *buffer, uint32_t length, u
             if (s_PppTxJustCompleted)
             {
                 uint32_t timeSinceTx = ql_os_uptime_ms() - s_PppTxCompleteTick;
-                PRINTF("[PPP] RX failed after TX: timeSinceTx=%lums, clearing tx flag\r\n", timeSinceTx);
+                LOGD_PPP("RX failed after TX: timeSinceTx=%lums, clearing tx flag\r\n", timeSinceTx);
                 s_PppTxJustCompleted = false;
             }
-            PRINTF("[PPP] RX transfer failed (0x%X) - will restart in task\r\n", status);
+            LOGW_PPP("RX transfer failed (0x%X) - will restart in task\r\n", status);
             /* Mark that RX needs restart after error */
             s_PppRxNeedsRetry = true;
             /* Note: TX just completed - task will handle clearing flags */
@@ -840,13 +876,13 @@ static uint32_t ModemPPP_OutputCallback(ppp_pcb *pcb, const void *data, uint32_t
     static uint32_t txCallCount = 0;
     txCallCount++;
     if (txCallCount <= 3) {
-        PRINTF("[PPP] Output#%u: len=%d\r\n", txCallCount, len);
+        LOGD_PPP("Output#%u: len=%d\r\n", txCallCount, len);
     }
-    
+
     /* Check if TX frame starts with 0x7E (PPP frame marker) - debug first few only */
     if (txCallCount <= 3 && len >= 2) {
         const uint8_t *txData = (const uint8_t *)data;
-        PRINTF("[PPP] TX Frame: start=0x%02X, end=0x%02X\r\n", txData[0], txData[len-1]);
+        LOGD_PPP("TX Frame: start=0x%02X, end=0x%02X\r\n", txData[0], txData[len-1]);
     }
 
     /* Send data in chunks if needed - SYNCHRONOUSLY */
@@ -901,17 +937,17 @@ static uint32_t ModemPPP_OutputCallback(ppp_pcb *pcb, const void *data, uint32_t
                 uint8_t ipProtocol = txData[txOffset + 9];
                 uint32_t srcIP = *(uint32_t*)(txData + txOffset + 12);
                 uint32_t dstIP = *(uint32_t*)(txData + txOffset + 16);
-                
+
                 const char *protocolStr = "UNKNOWN";
                 if (ipProtocol == 1) protocolStr = "ICMP";
                 else if (ipProtocol == 6) protocolStr = "TCP";
                 else if (ipProtocol == 17) protocolStr = "UDP";
-                
-                PRINTF("[PPP] TX#%u: proto=%s(%d), src=%lu.%lu.%lu.%lu, dst=%lu.%lu.%lu.%lu\r\n",
+
+                LOGD_PPP("TX#%u: proto=%s(%d), src=%lu.%lu.%lu.%lu, dst=%lu.%lu.%lu.%lu\r\n",
                        txPacketCount, protocolStr, ipProtocol,
                        (srcIP >> 24) & 0xFF, (srcIP >> 16) & 0xFF, (srcIP >> 8) & 0xFF, srcIP & 0xFF,
                        (dstIP >> 24) & 0xFF, (dstIP >> 16) & 0xFF, (dstIP >> 8) & 0xFF, dstIP & 0xFF);
-                
+
                 /* If ICMP, show ICMP type */
                 if (ipProtocol == 1 && chunkSize > txOffset + 21) {
                     uint8_t icmpType = txData[txOffset + 20];
@@ -920,8 +956,8 @@ static uint32_t ModemPPP_OutputCallback(ppp_pcb *pcb, const void *data, uint32_t
                     else if (icmpType == 3) icmpTypeStr = "Dest Unreachable";
                     else if (icmpType == 8) icmpTypeStr = "Echo Request";
                     else if (icmpType == 11) icmpTypeStr = "Time Exceeded";
-                    
-                    PRINTF("[PPP] TX ICMP: type=%s(%d)\r\n", icmpTypeStr, icmpType);
+
+                    LOGD_PPP("TX ICMP: type=%s(%d)\r\n", icmpTypeStr, icmpType);
                 }
             }
         }
@@ -1023,15 +1059,15 @@ static void ModemPPP_RxTask(void *param)
         if (s_PppRxNeedsStallClear)
         {
             s_PppRxNeedsStallClear = false;
-            PRINTF("[PPP] Task: clearing stall on endpoint 0x87...\r\n");
+            LOGD_PPP("Task: clearing stall on endpoint 0x87...\r\n");
             usb_status_t clearStatus = Modem_Manager_PPP_ClearStall(0x87);
             if (clearStatus != kStatus_USB_Success)
             {
-                PRINTF("[PPP] Task: clear stall failed: 0x%X\r\n", clearStatus);
+                LOGE_PPP("Task: clear stall failed: 0x%X\r\n", clearStatus);
             }
             else
             {
-                PRINTF("[PPP] Task: stall cleared successfully\r\n");
+                LOGD_PPP("Task: stall cleared successfully\r\n");
                 /* Small delay after stall clear */
                 ql_os_task_sleep_ms(5);
             }
@@ -1245,7 +1281,7 @@ static void ModemPPP_RxTask(void *param)
             /* Additional safety check: ensure data is valid and within bounds */
             if (data != NULL && length > 0 && length <= PPP_RX_BUF_SIZE)
             {
-                PRINTF("[PPP] Processing RX data: len=%lu, addr=0x%p\r\n", length, data);
+                LOGD_PPP("Processing RX data: len=%lu, addr=0x%p\r\n", length, data);
                 
                 /* Validate data pointer range to prevent memory access errors */
                     uint32_t poolBaseAddr = (uint32_t)s_PppRxPacketPool;
@@ -1291,11 +1327,10 @@ static void ModemPPP_RxTask(void *param)
                                 else if (ipProtocol == 17) protocolStr = "UDP";
                                 else if (ipProtocol == 0x21) protocolStr = "IPv6";
                                 
-                                PRINTF("[PPP] IP#%u: ver=%d, proto=%s(%d), hdrLen=%d, src=%lu.%lu.%lu.%lu, dst=%lu.%lu.%lu.%lu\r\n",
-                                       ipPacketCount, ipVersion, protocolStr, ipProtocol, ipHeaderLen,
-                                       (srcIP >> 24) & 0xFF, (srcIP >> 16) & 0xFF, (srcIP >> 8) & 0xFF, srcIP & 0xFF,
-                                       (dstIP >> 24) & 0xFF, (dstIP >> 16) & 0xFF, (dstIP >> 8) & 0xFF, dstIP & 0xFF);
-                                
+                                LOGD_PPP("IP#%u: ver=%d, proto=%s(%d), hdrLen=%d, src=%lu.%lu.%lu.%lu, dst=%lu.%lu.%lu.%lu\r\n",
+                                                   ipPacketCount, ipVersion, protocolStr, ipProtocol, ipHeaderLen,
+                                                   (srcIP >> 24) & 0xFF, (srcIP >> 16) & 0xFF, (srcIP >> 8) & 0xFF, srcIP & 0xFF,
+                                                   (dstIP >> 24) & 0xFF, (dstIP >> 16) & 0xFF, (dstIP >> 8) & 0xFF, dstIP & 0xFF);                                
                                 /* If ICMP, show ICMP type and code */
                                 if (ipProtocol == 1 && length > ipOffset + ipHeaderLen + 4) {
                                     uint8_t icmpType = data[ipOffset + ipHeaderLen];
@@ -1307,8 +1342,7 @@ static void ModemPPP_RxTask(void *param)
                                     else if (icmpType == 8) icmpTypeStr = "Echo Request";
                                     else if (icmpType == 11) icmpTypeStr = "Time Exceeded";
                                     
-                                    PRINTF("[PPP] ICMP#%u: type=%s(%d), code=%d\r\n", 
-                                           ipPacketCount, icmpTypeStr, icmpType, icmpCode);
+                                    LOGD_PPP("ICMP#%u: type=%s(%d), code=%d\r\n", ipPacketCount, icmpTypeStr, icmpType, icmpCode);
                                 }
                             }
                         }

@@ -59,7 +59,7 @@ set(CONFIG_USE_component_lists true)
 set(CONFIG_USE_utility_assert true)
 set(CONFIG_USE_utilities_misc_utilities true)
 set(CONFIG_USE_utility_str true)
-set(CONFIG_USE_component_log true)
+set(CONFIG_USE_component_log false)
 set(CONFIG_USE_component_common_task true)
 
 # Flash/Mflash
